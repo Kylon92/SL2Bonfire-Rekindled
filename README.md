@@ -9,7 +9,7 @@ Rekindled is an independent continuation of [Mi5hmasH’s SL2Bonfire](https://gi
 
 ## Download and run
 
-Choose an archive from the [latest release](https://github.com/Kylon92/SL2Bonfire-Rekindled/releases/latest). Both packages include .NET and the five game profiles. Extract the entire archive and keep the files together.
+Choose an archive from the [latest release](https://github.com/Kylon92/SL2Bonfire-Rekindled/releases/latest). Starting with v1.1.0, both packages use .NET 11 Native AOT. No separate .NET installation is needed. Extract the entire archive into a fresh folder and keep the executable, native libraries and five game profiles together. Upgrading from v1.0.0 keeps your existing workspace.
 
 | Platform | Download | Launch |
 | --- | --- | --- |
@@ -51,16 +51,15 @@ dotnet run --project SmokeTests -c Release
 dotnet run --project SL2Bonfire-Rekindled -c Release
 ```
 
-The smoke tests use a headless Avalonia window and synthetic archives. To build both self-contained archives and SHA-256 checksums in `artifacts/`, run `python3 release.py` with Python 3. Alternatively, publish one platform directly.
+### Build a native package
 
-```sh
-dotnet publish SL2Bonfire-Rekindled -c Release -r win-x64 --self-contained true
-dotnet publish SL2Bonfire-Rekindled -c Release -r linux-x64 --self-contained true
-```
+Use Python 3 and the .NET 11 SDK on the target x64 operating system. On Windows, install Visual Studio with the **Desktop development with C++** workload. On Ubuntu, install `clang` and `zlib1g-dev`. See the [Native AOT prerequisites](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/).
+
+Run `python release.py` on Windows or `python3 release.py` on Linux. The script compiles and runs the native smoke tests against synthetic saves and a headless Avalonia window. It also runs the published application with `--verify-profiles` to check profile loading without opening a window. The platform archive and its `.sha256` file are written to `artifacts/`. Debug symbols are excluded.
 
 ## Publish a GitHub release
 
-Push a version tag such as `v1.2.3` on a commit containing [the release workflow](.github/workflows/release.yml). A tag such as `v1.2.3-rc.1` creates a prerelease. The workflow runs the same build and smoke tests as `release.py`, verifies the checksums and publishes both x64 archives and `SHA256SUMS` with generated release notes. The publishing job uses the built-in GitHub token with repository contents write permission.
+Push a version tag such as `v1.2.3` on a commit containing [the release workflow](.github/workflows/release.yml). A tag such as `v1.2.3-rc.1` creates a prerelease. Windows and Ubuntu runners each run `release.py`. Once both pass, the publishing job verifies both archives and attaches them and `SHA256SUMS` to the release with generated release notes. The publishing job uses the built-in GitHub token with repository contents write permission.
 
 ## Safety and scope
 

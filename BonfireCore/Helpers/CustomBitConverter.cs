@@ -1,4 +1,5 @@
-﻿using System.Runtime.InteropServices;
+using System.Diagnostics.CodeAnalysis;
+using System.Runtime.InteropServices;
 using static System.Globalization.NumberStyles;
 
 namespace BonfireCore.Helpers;
@@ -6,6 +7,10 @@ namespace BonfireCore.Helpers;
 /// Based on: https://github.com/tremwil/DS3SaveUnpacker/blob/master/DS3SaveUnpacker/GenBitConverter.cs
 public static class CustomBitConverter
 {
+    // Marshal.PtrToStructure constructs the header even in trimmed Native AOT builds.
+    private const DynamicallyAccessedMemberTypes StructConstructors =
+        DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.NonPublicConstructors;
+
     /// <summary>
     /// Convert structure to bytes.
     /// </summary>
@@ -31,7 +36,7 @@ public static class CustomBitConverter
     /// <typeparam name="T"></typeparam>
     /// <param name="buffer"></param>
     /// <returns></returns>
-    public static T? ToStruct<T>(byte[] buffer) where T : class
+    public static T? ToStruct<[DynamicallyAccessedMembers(StructConstructors)] T>(byte[] buffer) where T : class
     {
         var size = Marshal.SizeOf<T>();
         var ptr = Marshal.AllocHGlobal(size);
@@ -49,7 +54,7 @@ public static class CustomBitConverter
     /// <typeparam name="T"></typeparam>
     /// <param name="bin"></param>
     /// <returns></returns>
-    public static T? ReadStruct<T>(this BinaryReader bin) where T : class
+    public static T? ReadStruct<[DynamicallyAccessedMembers(StructConstructors)] T>(this BinaryReader bin) where T : class
     {
         var size = Marshal.SizeOf<T>();
 

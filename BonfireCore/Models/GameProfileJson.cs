@@ -1,4 +1,6 @@
-﻿namespace BonfireCore.Models;
+using System.Text.Json.Serialization;
+
+namespace BonfireCore.Models;
 
 public class GameProfileJson
 {
@@ -67,3 +69,6 @@ public class GameProfileJson
     /// </summary>
     public int? MaxCharacterNameLength { get; set; }
 }
+
+[JsonSerializable(typeof(GameProfileJson))]
+internal partial class ProfileJsonContext : JsonSerializerContext { }

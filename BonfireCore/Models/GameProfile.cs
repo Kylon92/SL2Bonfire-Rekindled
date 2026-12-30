@@ -119,7 +119,7 @@ public class GameProfile
         try
         {
             var jsonData = File.ReadAllText(filePath).Decrypto(Magic);
-            gpJson = JsonSerializer.Deserialize<GameProfileJson>(jsonData)!;
+            gpJson = JsonSerializer.Deserialize(jsonData, ProfileJsonContext.Default.GameProfileJson)!;
         }
         catch
         {

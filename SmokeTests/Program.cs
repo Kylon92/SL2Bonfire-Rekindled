@@ -10,6 +10,9 @@ static void Check(bool success, string message)
     if (!success) throw new Exception(message);
 }
 
+if (args.Contains("--require-aot"))
+    Check(!System.Runtime.CompilerServices.RuntimeFeature.IsDynamicCodeSupported, "Expected native smoke tests");
+
 var root = Directory.CreateTempSubdirectory("bonfire-").FullName;
 try
 {
