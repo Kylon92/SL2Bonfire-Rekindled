@@ -1,0 +1,54 @@
+name: Publish desktop release
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+      - 'v[0-9]+.[0-9]+.[0-9]+-*'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '11.0.x'
+      - name: Build, smoke-test and package Windows and Linux
+        run: python3 release.py
+      - uses: actions/upload-artifact@v6
+        with:
+          name: desktop-release
+          path: |
+            artifacts/SL2Bonfire-win-x64.zip
+            artifacts/SL2Bonfire-linux-x64.tar.gz
+            artifacts/SHA256SUMS
+          if-no-files-found: error
+          compression-level: 0
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: desktop-release
+      - name: Verify release archives
+        run: sha256sum --check SHA256SUMS
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          options=(--verify-tag --generate-notes --title "SL2Bonfire $GITHUB_REF_NAME")
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then
+            options+=(--prerelease)
+          fi
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" "${options[@]}" \
+            SL2Bonfire-win-x64.zip SL2Bonfire-linux-x64.tar.gz SHA256SUMS

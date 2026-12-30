@@ -44,6 +44,10 @@ dotnet publish SL2Bonfire -c Release -r win-x64 --self-contained true
 dotnet publish SL2Bonfire -c Release -r linux-x64 --self-contained true
 ```
 
+## Publish a GitHub release
+
+Push a version tag such as `v1.2.3` on a commit containing [the release workflow](.github/workflows/release.yml). A tag such as `v1.2.3-rc.1` creates a prerelease. The workflow runs the same build and smoke tests as `release.py`, verifies the checksums and publishes both x64 archives and `SHA256SUMS` with generated release notes. The publishing job uses the built-in GitHub token with repository contents write permission.
+
 ## Safety and scope
 
 The desktop port operates on files. It omits the original live memory patcher, Memory.dll dependency and elevated Windows manifest. Legacy patch metadata in profiles is ignored. The separate Cheat Engine tables in the source repository contain executable scripts that can modify game memory. They are excluded from both packages.
