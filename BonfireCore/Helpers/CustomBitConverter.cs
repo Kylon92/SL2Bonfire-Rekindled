@@ -54,7 +54,7 @@ public static class CustomBitConverter
         var size = Marshal.SizeOf<T>();
 
         var buff = new byte[size];
-        bin.Read(buff, 0, size);
+        bin.BaseStream.ReadExactly(buff);
 
         return ToStruct<T>(buff);
     }

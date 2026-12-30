@@ -1,5 +1,4 @@
 ﻿using BonfireCore.Helpers;
-using BonfireCore.Helpers.MemoryPatcher;
 using BonfireCore.Models.BND4;
 using System.Text;
 using System.Text.Json;
@@ -41,16 +40,6 @@ public class GameProfile
     /// Bnd4Header Signature of length of 8. f.ex. 00000001.
     /// </summary>
     public ulong Bnd4HeaderSignature { get; private set; }
-
-    /// <summary>
-    /// The name of a process.
-    /// </summary>
-    public string? ProcessName { get; private set; }
-
-    /// <summary>
-    /// An instance of AobPatcher.
-    /// </summary>
-    public SimpleAobPatcher? AobPatcher { get; private set; }
 
     /// <summary>
     /// An int array with Available options
@@ -103,11 +92,6 @@ public class GameProfile
     public bool IsUnicode { get; set; } = true;
 
     /// <summary>
-    /// True if game's memory is patched.
-    /// </summary>
-    public bool IsMemoryPatched { get; set; }
-    
-    /// <summary>
     /// Shared instance of Bnd4File.
     /// </summary>
     public Bnd4File Bnd4 { get; set; } = new();
@@ -134,7 +118,7 @@ public class GameProfile
         GameProfileJson gpJson;
         try
         {
-            var jsonData = ReadFile(filePath).Decrypto(Magic);
+            var jsonData = File.ReadAllText(filePath).Decrypto(Magic);
             gpJson = JsonSerializer.Deserialize<GameProfileJson>(jsonData)!;
         }
         catch
@@ -145,7 +129,7 @@ public class GameProfile
 
         var errorMsg = "Game profile couldn't be loaded. Invalid values.";
         // Check if any of important properties is null.
-        if (gpJson.AvailableActions is null || gpJson.Bnd4HeaderSignature is null || gpJson.FileName is null || gpJson.GameTitle is null || gpJson.SaveFolderPath is null || gpJson.UserDataFileNumber is null || gpJson.UserDataFileStructure is null)
+        if (gpJson?.AvailableActions is null || gpJson.Bnd4HeaderSignature is null || gpJson.FileName is null || gpJson.GameTitle is null || gpJson.SaveFolderPath is null || gpJson.UserDataFileNumber is null || gpJson.UserDataFileStructure is null)
         { Reporter.Error(errorMsg); return false; }
 
         var isDeencryptingAllowed = gpJson.AvailableActions.Contains((int)ActionsEnum.Deencrypting);
@@ -156,16 +140,18 @@ public class GameProfile
         if (isResigningAllowed)
             if (gpJson.SteamIdOffsetInUserDataFile is null) { Reporter.Error(errorMsg); return false; }
 
-        var isPatchingMemoryAllowed = gpJson.AvailableActions.Contains((int) ActionsEnum.PatchingGameMemory);
-        if (isPatchingMemoryAllowed)
-            if (gpJson.Patches is null || gpJson.ProcessName is null) { Reporter.Error(errorMsg); return false; }
-
         var isCharacterRenamingAllowed = gpJson.AvailableActions.Contains((int)ActionsEnum.CharacterRenaming);
         if (isCharacterRenamingAllowed)
             if (gpJson.MaxCharacterNameLength is null || gpJson.SlotsOccupancyOffset is null || gpJson.SlotLength is null || gpJson.SlotsDataOffset is null) { Reporter.Error(errorMsg); return false; }
 
         // Load rest of the config to the current object.
-        AvailableActions = gpJson.AvailableActions;
+        if (!IsSafeName(gpJson.GameTitle) || !IsSafeName(gpJson.FileName) ||
+            !gpJson.FileName.EndsWith(".sl2", StringComparison.OrdinalIgnoreCase))
+        {
+            Reporter.Error(errorMsg);
+            return false;
+        }
+        AvailableActions = gpJson.AvailableActions.Where(x => Enum.IsDefined((ActionsEnum)x)).ToArray();
         Bnd4HeaderSignature = gpJson.Bnd4HeaderSignature == "" ? 0 : BitConverter.ToUInt64(gpJson.Bnd4HeaderSignature.FromAsciiString());
         FileName = gpJson.FileName;
         GameTitle = gpJson.GameTitle;
@@ -179,18 +165,6 @@ public class GameProfile
         if (isResigningAllowed)
         {
             SteamIdOffsetInUserDataFile = gpJson.SteamIdOffsetInUserDataFile;
-        }
-        if (isPatchingMemoryAllowed)
-        {
-            // Load config part related with memory patching.
-            AobPatcher = new SimpleAobPatcher();
-            ProcessName = gpJson.ProcessName ?? string.Empty;
-            foreach (var patchStr in gpJson.Patches!)
-            {
-                var arr = patchStr.Split("|");
-                if (arr.Length != 4) continue; // check if the number of arguments is valid
-                AobPatcher.AddPatch(arr[0], arr[1], arr[2].HexStringToBytes(), Convert.ToInt32(arr[3]));
-            }
         }
         if (isCharacterRenamingAllowed)
         {
@@ -211,7 +185,6 @@ public class GameProfile
         Repacking = 1,
         Deencrypting = 2,
         ResigningSaveFile = 3,
-        PatchingGameMemory = 4,
         CharacterRenaming = 5
     }
 
@@ -224,13 +197,20 @@ public class GameProfile
         Ds2 = 1
     }
 
-    /// <summary>
-    /// Saves entry from SL2 archive into a new file.
-    /// </summary>
-    /// <param name="entry"></param>
-    /// <param name="outputDir"></param>
-    public static void SaveEntry(Bnd4Entry entry, string outputDir)
-        => File.WriteAllBytes(Path.Combine(outputDir, entry.EntryName), entry.EntryData);
+    private void SaveEntries(string outputDir)
+    {
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        SaveDirectory(outputDir, dir =>
+        {
+            foreach (var entry in Bnd4.Entries)
+            {
+                if (!IsSafeName(entry.EntryName) || !names.Add(entry.EntryName))
+                    throw new InvalidDataException("Unsafe or duplicate archive entry name.");
+                using var file = new FileStream(Path.Combine(dir, entry.EntryName), FileMode.CreateNew);
+                file.Write(entry.EntryData);
+            }
+        });
+    }
 
     /// <summary>
     /// Loads entry files from <paramref name="inputDir"/> folder.
@@ -247,7 +227,7 @@ public class GameProfile
                 IsUnicode = IsUnicode,
                 Signature = Bnd4HeaderSignature
             },
-            EntriesPaths = Directory.GetFiles(inputDir)
+            EntriesPaths = Directory.GetFiles(inputDir).Order(StringComparer.Ordinal).ToArray()
         };
         if (Bnd4.EntriesPaths.Length == 0)
         {
@@ -269,23 +249,19 @@ public class GameProfile
     /// <exception cref="ArgumentNullException"></exception>
     public bool Unpack(string inputFile, string outputDir, bool decrypt)
     {
-        // recreate output directory
-        if (!RecreateDirectory(outputDir) || !File.Exists(inputFile)) { Reporter.Error("Couldn't recreate output directory."); return false; }
-
         // LoadSl2File
         Bnd4 = new Bnd4File();
         if (!Bnd4.LoadSl2File(inputFile)) { Reporter.Error("Couldn't load SL2 file."); return false; }
 
         IsUnicode = Bnd4.Header.IsUnicode; // update IsUnicode flag
 
-        //Unpack DATA
+        // Unpack data
         foreach (var entry in Bnd4.Entries)
         {
             if (decrypt) entry.DecryptEntryData(SaveEncryptionKey ?? throw new ArgumentNullException(nameof(SaveEncryptionKey), "Value can't be null!")); // decrypt if needed
-            // write EntryData into a file for each entry
-            SaveEntry(entry, outputDir);
         }
 
+        SaveEntries(outputDir);
         Reporter.Success("SL2 file successfully unpacked.");
         return true;
     }
@@ -298,7 +274,6 @@ public class GameProfile
     /// <exception cref="ArgumentNullException"></exception>
     public bool Pack(string outputDir, bool encrypt)
     {
-        if (!RecreateDirectory(outputDir)) { Reporter.Error("Couldn't recreate output directory."); return false; }
         if (Bnd4.Entries.Length == 0) { Reporter.Error("Couldn't create SL2 archive. Entries are empty."); return false; }
 
         // Pack DATA
@@ -310,20 +285,9 @@ public class GameProfile
             }
         }
         // Save Sl2File
-        Bnd4.SaveSl2File(Path.Combine(outputDir, FileName));
+        SaveDirectory(outputDir, dir => Bnd4.SaveSl2File(Path.Combine(dir, FileName)));
         Reporter.Success("Entries successfully packed into SL2 file.");
         return true;
-    }
-
-    /// <summary>
-    /// Patches or Unpatches game's memory.
-    /// </summary>
-    /// <returns></returns>
-    public async Task PatchMemory()
-    {
-        if (AobPatcher is null || ProcessName is null || !AobPatcher.OpenProcess(ProcessName)) { Reporter.Error("Failed to open the game process."); return; }
-        AobPatcher.Reporter = Reporter;
-        IsMemoryPatched = IsMemoryPatched ? !AobPatcher.Unpatch() : await AobPatcher.Patch();
     }
 
     /// <summary>
@@ -366,7 +330,7 @@ public class GameProfile
     {
         // validate crucial variables
         if (SteamIdOffsetInUserDataFile is null) { Reporter.Error("Invalid SteamID offset."); return false; }
-        if (steamId64.Length > 17) { Reporter.Error("Invalid SteamID length."); return false; }
+        if (steamId64.Length != 17 || !steamId64.All(char.IsAsciiDigit)) { Reporter.Error("Invalid SteamID length."); return false; }
         // validate external SteamID
         var steamIdExternal = GetSteamId64();
         if (steamIdExternal == UnknownSteamId) { Reporter.Error("Invalid SteamID in UserData File."); return false; }
@@ -411,12 +375,7 @@ public class GameProfile
             await PatchEntry(userDataEntry, new[] { list2[0] }, steamIdInternal);
         }
 
-        // save entry files
-        if (!RecreateDirectory(outputDir)) { Reporter.Error("Couldn't recreate output directory."); return false; }
-        foreach (var entry in Bnd4.Entries)
-        {
-            SaveEntry(entry, outputDir);
-        }
+        SaveEntries(outputDir);
         
         Reporter.Success("Entries successfully resigned.");
         return true;
@@ -429,8 +388,8 @@ public class GameProfile
         bw.StepInto((int)SteamIdOffsetInUserDataFile!);
         bw.Write(steamId64Bytes);
         bw.StepOut();
-        // save entry file
-        SaveEntry(Bnd4.Entries[UserDataFileNumber], outputDir);
+        SaveEntries(outputDir);
+        Reporter.Success("Entries successfully resigned.");
         return true;
     }
 
@@ -522,12 +481,7 @@ public class GameProfile
             _ => false
         };
         if (!answer) return false;
-        // save entry files
-        if (!RecreateDirectory(outputDir)) { Reporter.Error("Couldn't recreate output directory."); return false; }
-        foreach (var entry in Bnd4.Entries)
-        {
-            SaveEntry(entry, outputDir);
-        }
+        SaveEntries(outputDir);
         Reporter.Success("Characters' names successfully changed.");
         return true;
     }

@@ -63,7 +63,8 @@ public class Bnd4File
             Header = br.ReadStruct<Bnd4Header>() ?? throw new NullReferenceException();
         }
         catch { return false; }
-        if (!Header.CheckIntegrity()) return false; 
+        if (!Header.CheckIntegrity() || Header.FileCount is 0 or > 1024) return false;
+        long remaining = stream.Length;
 
         // overwrite Entries collection
         Entries = new Bnd4Entry[Header.FileCount];
@@ -75,7 +76,10 @@ public class Bnd4File
                 entryHeader = br.ReadStruct<Bnd4EntryHeader>() ?? throw new NullReferenceException();
             }
             catch { return false; }
-            if (!entryHeader.CheckIntegrity()) return false;
+            if (!entryHeader.CheckIntegrity() || entryHeader.EntrySize < 16 ||
+                entryHeader.EntrySize > remaining || entryHeader.EntryNameOffset >= stream.Length ||
+                (long)entryHeader.EntryDataOffset + entryHeader.EntrySize > stream.Length) return false;
+            remaining -= entryHeader.EntrySize;
 
             br.StepInto(entryHeader.EntryNameOffset);
             var eName = Header.IsUnicode ? br.ReadWideString() : br.ReadShiftJis();
@@ -125,6 +129,7 @@ public class Bnd4File
     /// </summary>
     public void RecalculateHeaders()
     {
+        Header.FileCount = (uint)Entries.Length;
         // Create NAMES section
         // get an offset of EntryNames Section
         EntriesNamesOffset = (uint)(Marshal.SizeOf<Bnd4Header>() + Entries.Length * Marshal.SizeOf<Bnd4EntryHeader>());

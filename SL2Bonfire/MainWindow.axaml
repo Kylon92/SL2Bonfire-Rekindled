@@ -1,0 +1,85 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="SL2Bonfire.MainWindow" Title="SL2Bonfire"
+        Icon="/Assets/applicationIcon-256.png" Background="#171719"
+        Width="800" Height="720" MinWidth="660" MinHeight="480">
+  <Window.Styles>
+    <Style Selector="Border.card">
+      <Setter Property="Background" Value="#232327"/>
+      <Setter Property="CornerRadius" Value="10"/>
+      <Setter Property="Padding" Value="20,16"/>
+    </Style>
+    <Style Selector="TextBlock.heading">
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="FontSize" Value="17"/>
+    </Style>
+    <Style Selector="Button">
+      <Setter Property="CornerRadius" Value="6"/>
+      <Setter Property="Padding" Value="16,9"/>
+      <Setter Property="HorizontalContentAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Button.primary">
+      <Setter Property="Background" Value="#FFB261"/>
+      <Setter Property="Foreground" Value="#23160F"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+  </Window.Styles>
+  <Grid RowDefinitions="Auto,*,Auto" Margin="24,18" RowSpacing="14">
+    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+      <Image Width="48" Height="48" Source="/Assets/applicationIcon-256.png"/>
+      <StackPanel Grid.Column="1" VerticalAlignment="Center">
+        <TextBlock Text="SL2Bonfire" FontSize="23" FontWeight="SemiBold"/>
+        <TextBlock Text="Back up your original save before editing." Foreground="#C3BEB9"/>
+      </StackPanel>
+      <Button Grid.Column="2" Content="Open workspace" Click="OpenWorkspace"/>
+    </Grid>
+    <ScrollViewer Grid.Row="1">
+      <StackPanel x:Name="Editor" Spacing="12">
+        <Border Classes="card">
+          <StackPanel Spacing="12">
+            <TextBlock Classes="heading" Text="Game profile"/>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="20">
+              <ComboBox x:Name="Profiles" HorizontalAlignment="Stretch" SelectionChanged="SelectProfile"/>
+              <CheckBox Grid.Column="1" x:Name="Unicode" Content="Unicode" IsChecked="True"/>
+            </Grid>
+            <StackPanel x:Name="Actions" Spacing="12" IsEnabled="False">
+              <WrapPanel Orientation="Horizontal">
+                <Button Classes="primary" Content="Unpack save…" Click="Unpack"/>
+                <Button Content="Load unpacked" Click="LoadFiles" Margin="8,0"/>
+                <Button Classes="primary" Content="Pack save" Click="Pack"/>
+                <CheckBox x:Name="Raw" Content="Raw mode" Margin="16,0,0,0"
+                          ToolTip.Tip="Skip decryption and encryption. Editing is disabled."
+                          IsCheckedChanged="RawChanged"/>
+              </WrapPanel>
+              <WrapPanel Orientation="Horizontal">
+                <Button Content="Unpacked folder" Click="OpenUnpacked"/>
+                <Button Content="Packed folder" Click="OpenPacked" Margin="8,0"/>
+                <Button x:Name="Saves" Content="Game saves" Click="OpenSaves"/>
+              </WrapPanel>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+        <Border Classes="card" x:Name="Ownership" IsVisible="False">
+          <StackPanel Spacing="10">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Classes="heading" Text="SteamID64"/>
+              <SelectableTextBlock Grid.Column="1" x:Name="CurrentId" VerticalAlignment="Center"/>
+            </Grid>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+              <TextBox x:Name="NewId" PlaceholderText="Your 17-digit SteamID64" MaxLength="17" TextChanged="ValidateId"/>
+              <Button Grid.Column="1" x:Name="ResignButton" Content="Resign files" Click="Resign"/>
+            </Grid>
+          </StackPanel>
+        </Border>
+        <Border Classes="card" x:Name="Characters" IsVisible="False">
+          <StackPanel Spacing="12">
+            <TextBlock Classes="heading" Text="Character names"/>
+            <UniformGrid x:Name="Slots" Columns="2"/>
+            <Button Content="Apply names" Click="Rename"/>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+    <SelectableTextBlock Grid.Row="2" x:Name="Status" TextWrapping="Wrap" Foreground="#FFBE78"/>
+  </Grid>
+</Window>

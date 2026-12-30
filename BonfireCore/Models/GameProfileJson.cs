@@ -33,16 +33,6 @@ public class GameProfileJson
     public string? Bnd4HeaderSignature { get; set; }
 
     /// <summary>
-    /// The name of a process.
-    /// </summary>
-    public string? ProcessName { get; set; }
-
-    /// <summary>
-    /// A string representation of the patches to apply.
-    /// </summary>
-    public string[]? Patches { get; set; }
-
-    /// <summary>
     /// A structure of UserData file.
     /// </summary>
     public int? UserDataFileStructure { get; set; }
