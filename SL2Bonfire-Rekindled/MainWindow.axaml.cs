@@ -9,7 +9,7 @@ namespace SL2Bonfire;
 public partial class MainWindow : Window
 {
     private static readonly string Root = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SL2Bonfire");
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SL2Bonfire-Rekindled");
     private readonly string[] _profiles = [];
     private readonly Dictionary<CharacterSlot, TextBox> _names = new();
     private GameProfile _game = new();
@@ -23,6 +23,8 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        var version = typeof(App).Assembly.GetName().Version;
+        Title = $"SL2Bonfire-Rekindled v{version?.ToString(3)}";
         Closing += (_, e) => e.Cancel = !Editor.IsEnabled;
         try
         {

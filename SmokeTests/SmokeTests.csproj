@@ -6,7 +6,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../SL2Bonfire/SL2Bonfire.csproj" />
+    <ProjectReference Include="../SL2Bonfire-Rekindled/SL2Bonfire-Rekindled.csproj" />
     <PackageReference Include="Avalonia.Headless" Version="12.2.2" />
   </ItemGroup>
 </Project>

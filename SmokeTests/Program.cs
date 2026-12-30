@@ -92,6 +92,7 @@ try
     AppBuilder.Configure<App>().UseHeadless(new AvaloniaHeadlessPlatformOptions()).SetupWithoutStarting();
     var window = new MainWindow();
     window.Show();
+    Check(window.Title?.StartsWith("SL2Bonfire-Rekindled v") == true, "Missing product name or version");
     var selector = window.FindControl<ComboBox>("Profiles")!;
     Check(selector.ItemCount == profiles.Length, "Missing profile choices");
     for (var i = 0; i < selector.ItemCount; i++)

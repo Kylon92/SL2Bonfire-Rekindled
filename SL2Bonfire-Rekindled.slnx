@@ -1,5 +1,5 @@
 <Solution>
   <Project Path="BonfireCore/BonfireCore.csproj" />
-  <Project Path="SL2Bonfire/SL2Bonfire.csproj" />
+  <Project Path="SL2Bonfire-Rekindled/SL2Bonfire-Rekindled.csproj" />
   <Project Path="SmokeTests/SmokeTests.csproj" />
 </Solution>

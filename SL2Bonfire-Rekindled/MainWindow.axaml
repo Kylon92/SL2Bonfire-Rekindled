@@ -1,6 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        x:Class="SL2Bonfire.MainWindow" Title="SL2Bonfire"
+        x:Class="SL2Bonfire.MainWindow"
         Icon="/Assets/applicationIcon-256.png" Background="#171719"
         Width="800" Height="720" MinWidth="660" MinHeight="480">
   <Window.Styles>
@@ -28,7 +28,7 @@
     <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
       <Image Width="48" Height="48" Source="/Assets/applicationIcon-256.png"/>
       <StackPanel Grid.Column="1" VerticalAlignment="Center">
-        <TextBlock Text="SL2Bonfire" FontSize="23" FontWeight="SemiBold"/>
+        <TextBlock FontSize="23" FontWeight="SemiBold">SL2Bonfire<Run Foreground="#FFB261" Text="-Rekindled"/></TextBlock>
         <TextBlock Text="Back up your original save before editing." Foreground="#C3BEB9"/>
       </StackPanel>
       <Button Grid.Column="2" Content="Open workspace" Click="OpenWorkspace"/>
